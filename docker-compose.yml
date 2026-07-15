@@ -1,0 +1,62 @@
+networks:
+  bg_network:
+    driver: bridge
+
+services:
+  blue_app:
+    build:
+      context: ./app_v1
+      dockerfile: Dockerfile
+    image: blue_app:local            
+    container_name: blue_app
+    ports:
+      - "5001:5000"
+    networks:
+      - bg_network
+    environment:
+      - ENV_NAME=blue
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    restart: always
+
+
+  green_app:
+    build:
+      context: ./app_v2
+      dockerfile: Dockerfile
+    image: green_app:local            
+    container_name: green_app
+    ports:
+      - "5002:5000"
+    networks:
+      - bg_network
+    environment:
+      - ENV_NAME=green
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:uid=1000,gid=1000
+    cap_drop:
+      - ALL
+    restart: always
+
+
+  nginx_proxy:
+    image: nginx:alpine
+    container_name: nginx_proxy
+    ports:
+      - "80:80"
+    networks:
+      - bg_network
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - blue_app
+      - green_app
+    restart: always
